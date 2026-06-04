@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.neu.ecommerce.mapper.OrdersMapper">
+
+    <!-- 订单包含商品对象，商品中又包含分类对象（链式多对一：association嵌套） -->
+    <resultMap id="ordersWithProductMap" type="com.neu.ecommerce.entity.Orders">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="productId" column="product_id"/>
+        <result property="quantity" column="quantity"/>
+        <result property="totalPrice" column="total_price"/>
+        <result property="status" column="status"/>
+        <result property="customerName" column="customer_name"/>
+        <result property="customerPhone" column="customer_phone"/>
+        <result property="createTime" column="create_time"/>
+        <!-- 多对一：订单对应的商品 -->
+        <association property="product" javaType="com.neu.ecommerce.entity.Product">
+            <id property="id" column="p_id"/>
+            <result property="name" column="p_name"/>
+            <result property="price" column="p_price"/>
+            <!-- 商品中嵌套分类对象（多对一的链式传递） -->
+            <association property="category" javaType="com.neu.ecommerce.entity.Category">
+                <id property="id" column="c_id"/>
+                <result property="name" column="c_name"/>
+            </association>
+        </association>
+    </resultMap>
+
+    <!-- 查询所有订单（包含商品对象+分类对象，三表联查） -->
+    <select id="selectOrdersWithProduct" resultMap="ordersWithProductMap">
+        SELECT o.*, p.id AS p_id, p.name AS p_name, p.price AS p_price,
+               c.id AS c_id, c.name AS c_name
+        FROM orders o
+        LEFT JOIN product p ON o.product_id = p.id
+        LEFT JOIN category c ON p.category_id = c.id
+        ORDER BY o.id DESC
+    </select>
+
+    <!-- 按订单号模糊查询 -->
+    <select id="selectOrdersWithProductByOrderNo" resultMap="ordersWithProductMap">
+        SELECT o.*, p.id AS p_id, p.name AS p_name, p.price AS p_price,
+               c.id AS c_id, c.name AS c_name
+        FROM orders o
+        LEFT JOIN product p ON o.product_id = p.id
+        LEFT JOIN category c ON p.category_id = c.id
+        WHERE o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+        ORDER BY o.id DESC
+    </select>
+
+    <!-- 根据ID查询订单详情 -->
+    <select id="selectOrdersWithProductById" resultMap="ordersWithProductMap">
+        SELECT o.*, p.id AS p_id, p.name AS p_name, p.price AS p_price,
+               c.id AS c_id, c.name AS c_name
+        FROM orders o
+        LEFT JOIN product p ON o.product_id = p.id
+        LEFT JOIN category c ON p.category_id = c.id
+        WHERE o.id = #{id}
+    </select>
+
+    <!-- 按分类统计销售额（仅已完成订单） -->
+    <select id="selectCategorySalesStats" resultType="java.util.Map">
+        SELECT c.name AS name, IFNULL(SUM(o.total_price), 0) AS value
+        FROM category c
+        LEFT JOIN product p ON c.id = p.category_id
+        LEFT JOIN orders o ON p.id = o.product_id AND o.status = 3
+        GROUP BY c.id, c.name
+    </select>
+
+    <!-- 按月统计销售额（仅已完成订单） -->
+    <select id="selectMonthlySales" resultType="java.util.Map">
+        SELECT DATE_FORMAT(o.create_time, '%Y-%m') AS month,
+               IFNULL(SUM(o.total_price), 0) AS total,
+               COUNT(*) AS count
+        FROM orders o
+        WHERE o.status = 3
+        GROUP BY DATE_FORMAT(o.create_time, '%Y-%m')
+        ORDER BY month
+    </select>
+
+</mapper>

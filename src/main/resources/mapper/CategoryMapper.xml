@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.neu.ecommerce.mapper.CategoryMapper">
+
+    <!-- 分类包含商品列表（一对多：collection） -->
+    <resultMap id="categoryWithProductsMap" type="com.neu.ecommerce.entity.Category">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="status" column="status"/>
+        <result property="description" column="description"/>
+        <result property="createTime" column="create_time"/>
+        <collection property="productList" ofType="com.neu.ecommerce.entity.Product">
+            <id property="id" column="p_id"/>
+            <result property="name" column="p_name"/>
+            <result property="price" column="p_price"/>
+            <result property="stock" column="p_stock"/>
+            <result property="status" column="p_status"/>
+            <result property="createTime" column="p_create_time"/>
+        </collection>
+    </resultMap>
+
+    <!-- 查询所有分类及其下的商品（一对多） -->
+    <select id="selectAllWithProducts" resultMap="categoryWithProductsMap">
+        SELECT c.*, p.id AS p_id, p.name AS p_name, p.price AS p_price,
+               p.stock AS p_stock, p.status AS p_status, p.create_time AS p_create_time
+        FROM category c
+        LEFT JOIN product p ON p.category_id = c.id
+        ORDER BY c.sort_order, p.id
+    </select>
+
+    <!-- 按名称模糊查询分类（带商品列表） -->
+    <select id="selectListByName" resultMap="categoryWithProductsMap">
+        SELECT c.*, p.id AS p_id, p.name AS p_name, p.price AS p_price,
+               p.stock AS p_stock, p.status AS p_status, p.create_time AS p_create_time
+        FROM category c
+        LEFT JOIN product p ON p.category_id = c.id
+        WHERE c.name LIKE CONCAT('%', #{name}, '%')
+        ORDER BY c.sort_order, p.id
+    </select>
+
+</mapper>

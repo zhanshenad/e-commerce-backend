@@ -1,0 +1,12 @@
+target/
+!target/*.jar
+*.class
+.idea/
+*.iml
+.git/
+.settings/
+.project
+.classpath
+mvnw
+mvnw.cmd
+.mvn/

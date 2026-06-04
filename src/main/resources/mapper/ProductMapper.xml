@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.neu.ecommerce.mapper.ProductMapper">
+
+    <!-- 商品包含分类对象（多对一：association）和订单列表（一对多：collection） -->
+    <resultMap id="productWithCategoryMap" type="com.neu.ecommerce.entity.Product">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="price" column="price"/>
+        <result property="stock" column="stock"/>
+        <result property="description" column="description"/>
+        <result property="categoryId" column="category_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <!-- 多对一：所属分类 -->
+        <association property="category" javaType="com.neu.ecommerce.entity.Category">
+            <id property="id" column="c_id"/>
+            <result property="name" column="c_name"/>
+        </association>
+        <!-- 一对多：订单列表 -->
+        <collection property="orderList" ofType="com.neu.ecommerce.entity.Orders">
+            <id property="id" column="o_id"/>
+            <result property="orderNo" column="o_order_no"/>
+            <result property="quantity" column="o_quantity"/>
+            <result property="totalPrice" column="o_total_price"/>
+            <result property="status" column="o_status"/>
+            <result property="customerName" column="o_customer_name"/>
+            <result property="createTime" column="o_create_time"/>
+        </collection>
+    </resultMap>
+
+    <!-- 查询所有商品（包含分类对象 + 订单列表） -->
+    <select id="selectProductWithCategory" resultMap="productWithCategoryMap">
+        SELECT p.*, c.id AS c_id, c.name AS c_name,
+               o.id AS o_id, o.order_no AS o_order_no, o.quantity AS o_quantity,
+               o.total_price AS o_total_price, o.status AS o_status,
+               o.customer_name AS o_customer_name, o.create_time AS o_create_time
+        FROM product p
+        LEFT JOIN category c ON p.category_id = c.id
+        LEFT JOIN orders o ON o.product_id = p.id
+        ORDER BY p.id DESC
+    </select>
+
+    <!-- 按商品名称模糊查询 -->
+    <select id="selectProductWithCategoryByName" resultMap="productWithCategoryMap">
+        SELECT p.*, c.id AS c_id, c.name AS c_name,
+               o.id AS o_id, o.order_no AS o_order_no, o.quantity AS o_quantity,
+               o.total_price AS o_total_price, o.status AS o_status,
+               o.customer_name AS o_customer_name, o.create_time AS o_create_time
+        FROM product p
+        LEFT JOIN category c ON p.category_id = c.id
+        LEFT JOIN orders o ON o.product_id = p.id
+        WHERE p.name LIKE CONCAT('%', #{name}, '%')
+        ORDER BY p.id DESC
+    </select>
+
+    <!-- 根据ID查询商品详情 -->
+    <select id="selectProductWithCategoryById" resultMap="productWithCategoryMap">
+        SELECT p.*, c.id AS c_id, c.name AS c_name,
+               o.id AS o_id, o.order_no AS o_order_no, o.quantity AS o_quantity,
+               o.total_price AS o_total_price, o.status AS o_status,
+               o.customer_name AS o_customer_name, o.create_time AS o_create_time
+        FROM product p
+        LEFT JOIN category c ON p.category_id = c.id
+        LEFT JOIN orders o ON o.product_id = p.id
+        WHERE p.id = #{id}
+    </select>
+
+</mapper>
